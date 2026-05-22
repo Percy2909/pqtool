@@ -1,0 +1,77 @@
+{
+  "nombre": "PV Malambo",
+  "codigo_red": "50 MW (+3%) — capacitivo/inductivo",
+  "T_amb_C": 35.0,
+  "V_poi_pu": 1.0,
+
+  "n_inversores_por_ct": 24,
+  "n_cts_referencia": 1,
+  "n_cts_planta": 7,
+  "n_inversores_total": 170,
+
+  "inversor": {
+    "modelo": "SUNGROW SG350HX",
+    "P_nom_kW": 352.0,
+    "S_max_kVA": 336.0,
+    "V_inv_kV": 0.8,
+    "FP_min_cap": 0.80,
+    "FP_min_ind": 0.80,
+    "Q_max_kVAr": 211.2,
+    "derateo_temp": [
+      [25, 352], [30, 352], [31, 348.8], [32, 345.6], [33, 342.4], [34, 339.2],
+      [35, 336.0], [36, 332.8], [37, 329.6], [38, 326.4], [39, 323.2],
+      [40, 320.0], [45, 307.5], [50, 295.0], [55, 197.5], [60, 100.0]
+    ],
+    "derateo_voltaje": [
+      [0.75, 0.750], [0.80, 0.800], [0.85, 0.850], [0.90, 0.900],
+      [0.95, 0.950], [1.00, 1.000], [1.05, 1.0238], [1.10, 1.0238]
+    ]
+  },
+
+  "trafo_mt_bt": {
+    "nombre": "TR-CT (2x4.5 MVA)",
+    "S_nom_MVA": 9.0,
+    "V_prim_kV": 34.5,
+    "V_sec_kV": 0.8,
+    "Zcc_pct": 9.50,
+    "Po_kW": 9.0,
+    "Pcu_kW": 90.0,
+    "Io_pct": 0.19,
+    "Qo_kVAr": 17.1
+  },
+
+  "cable_bt": {
+    "R_ohm_km": 0.099,
+    "X_ohm_km": 0.080,
+    "longitud_km": 0.184,
+    "circuitos": 1
+  },
+
+  "cables_mt": [
+    { "ct_nombre": "CT1", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.910, "circuitos": 1 },
+    { "ct_nombre": "CT2", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.760, "circuitos": 1 },
+    { "ct_nombre": "CT3", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.580, "circuitos": 1 },
+    { "ct_nombre": "CT4", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.420, "circuitos": 1 },
+    { "ct_nombre": "CT5", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.300, "circuitos": 1 },
+    { "ct_nombre": "CT6", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.220, "circuitos": 1 },
+    { "ct_nombre": "CT7", "R_ohm_km": 0.142, "X_ohm_km": 0.124, "C_uF_km": 0.20, "longitud_km": 0.140, "circuitos": 1 }
+  ],
+
+  "trafo_at_mt": {
+    "S_nom_MVA": 60.0,
+    "V_prim_kV": 115.0,
+    "V_sec_kV": 34.5,
+    "Zcc_pct": 13.20,
+    "Po_kW": 24.0,
+    "Pcu_kW": 300.0,
+    "Io_pct": 0.19,
+    "Qo_kVAr": 114.0
+  },
+
+  "linea_at": {
+    "R_ohm_km": 0.1485,
+    "X_ohm_km": 0.404,
+    "longitud_km": 0.8,
+    "circuitos": 1
+  }
+}

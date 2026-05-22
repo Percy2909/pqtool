@@ -1,0 +1,18 @@
+{
+  "nombre": "Acuerdo CNO 060 — declarada 50 MVA",
+  "fuente": "Resolución CREG / Acuerdo CNO 060 (Colombia)",
+  "P_declarada_MW": 50.0,
+  "notas": "Envolvente PQ que debe cumplir la planta para inyectar al SIN. Punto base + bonificación +3%. Polígono simétrico en Q (capacitivo/inductivo). Puntos extraídos del Excel PQ_Sungow_Rev1.xlsx hoja PQ @Up (3) G10:I15.",
+  "puntos": [
+    { "Q_kVAr":      0, "P_kW": 51500 },
+    { "Q_kVAr":  11400, "P_kW": 51500 },
+    { "Q_kVAr":  16500, "P_kW": 48925 },
+    { "Q_kVAr":  16500, "P_kW":  9700 },
+    { "Q_kVAr":   5000, "P_kW":  4850 },
+    { "Q_kVAr":      0, "P_kW":  4850 },
+    { "Q_kVAr":  -5000, "P_kW":  4850 },
+    { "Q_kVAr": -16500, "P_kW":  9700 },
+    { "Q_kVAr": -16500, "P_kW": 48925 },
+    { "Q_kVAr": -11400, "P_kW": 51500 }
+  ]
+}

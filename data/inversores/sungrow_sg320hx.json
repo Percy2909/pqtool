@@ -1,0 +1,21 @@
+{
+  "id": "sungrow_sg320hx",
+  "fabricante": "Sungrow",
+  "modelo": "SG320HX",
+  "P_nom_kW": 320.0,
+  "S_max_kVA": 305.5,
+  "V_inv_kV": 0.8,
+  "FP_min_cap": 0.80,
+  "FP_min_ind": 0.80,
+  "Q_max_kVAr": 192.0,
+  "derateo_temp": [
+    [25, 320.0], [30, 320.0], [31, 317.1], [32, 314.2], [33, 311.3], [34, 308.4],
+    [35, 305.5], [36, 302.5], [37, 299.6], [38, 296.7], [39, 293.8],
+    [40, 290.9], [45, 279.5], [50, 268.2], [55, 179.5], [60, 90.9]
+  ],
+  "derateo_voltaje": [
+    [0.75, 0.750], [0.80, 0.800], [0.85, 0.850], [0.90, 0.900],
+    [0.95, 0.950], [1.00, 1.000], [1.05, 1.0238], [1.10, 1.0238]
+  ],
+  "notas": "Curva escalada desde SG350HX (factor 320/352) — PDF Sungrow comparte la familia 320/350. Q_max escalado proporcionalmente. Verificar contra datasheet específico antes de usar en presupuestación final."
+}

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pqtool"
+version = "0.1.0"
+description = "Herramienta de curvas PQ para plantas fotovoltaicas en el POI"
+requires-python = ">=3.11"
+authors = [{ name = "Equipo Presupuestación FV" }]
+readme = "README.md"
+dependencies = [
+    "streamlit>=1.30",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "plotly>=5.18",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

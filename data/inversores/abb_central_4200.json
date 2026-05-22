@@ -1,0 +1,23 @@
+{
+  "id": "abb_central_4200",
+  "fabricante": "ABB",
+  "modelo": "PVS980 (centralizado ~4.2 MVA)",
+  "P_nom_kW": 4200.0,
+  "S_max_kVA": 4200.0,
+  "V_inv_kV": 0.8,
+  "FP_min_cap": 0.80,
+  "FP_min_ind": 0.80,
+  "Q_max_kVAr": null,
+  "derateo_temp": [
+    [25, 4200], [30, 4200], [35, 4200], [40, 4200],
+    [41, 4170], [42, 4140], [43, 4110], [44, 4080], [45, 4050],
+    [46, 4020], [47, 3990], [48, 3960], [49, 3930], [50, 3900],
+    [51, 3861], [52, 3822], [53, 3783], [54, 3744], [55, 3705],
+    [56, 3666], [57, 3627], [58, 3588]
+  ],
+  "derateo_voltaje": [
+    [0.80, 0.800], [0.90, 0.900], [0.95, 0.950],
+    [1.00, 1.000], [1.10, 1.000]
+  ],
+  "notas": "Inversor centralizado tipo ABB PVS980. Datos del Excel PQ_Sungow_Rev1 (hoja Pérdidas (1), filas 169+). Topología típica: agrega potencia de varias strings."
+}
