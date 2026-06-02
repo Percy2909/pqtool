@@ -1,5 +1,10 @@
 """Catálogo de inversores: carga JSON → :class:`Inversor`.
 
+Incluye la auto-carga de parámetros estilo Hoja1 del Excel «Datos Inv_2»
+(``parametros_operacion`` / ``construir_inversor_operacion``).
+.. versionchanged:: 0.2.0 tabla 2D S_max(P.U, T_amb) y selección por 4 inputs.
+
+
 Cada inversor se almacena en ``data/inversores/<id>.json`` con la siguiente
 estructura:
 

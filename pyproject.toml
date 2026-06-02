@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pqtool"
-version = "0.1.0"
+version = "0.2.0"
 description = "Herramienta de curvas PQ para plantas fotovoltaicas en el POI"
 requires-python = ">=3.11"
 authors = [{ name = "Equipo Presupuestación FV" }]
