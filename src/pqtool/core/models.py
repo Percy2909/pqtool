@@ -40,8 +40,24 @@ class Inversor:
         como límite del lado DC. Datos típicos del datasheet (p.ej. Fig.1 del
         documento *SG320HX/SG350HX Characteristics Curves*).
     derateo_voltaje : list of (V_pu, factor_S), opcional
-        Tabla de derrateo por tensión. ``factor_S(V)`` multiplica al límite
-        térmico ``P_max(T)`` para obtener ``S_max(T, V)`` efectivo.
+        Tabla de derrateo por tensión (modelo *separable* legacy).
+        ``factor_S(V)`` multiplica al límite térmico ``P_max(T)`` para obtener
+        ``S_max(T, V)``. Se usa solo si no hay tabla 2D ``s_max_pu_tamb``.
+    s_max_pu_tamb : dict {T_amb_°C: {P.U_inv: S_max_kVA}}, opcional
+        Tabla **bidimensional** de S_max [kVA] en función de la tensión en
+        bornes (P.U) y la temperatura ambiente. Es la fuente preferente cuando
+        está presente y ``usar_s_max_pu`` es ``True`` (Excel *Datos Inv_2*,
+        hoja «Base de Datos»). No es separable: por encima de 1.0 pu el plateau
+        de S depende de la temperatura de forma no proporcional.
+    V_ac_nom_V : float, opcional
+        Tensión AC nominal del inversor en voltios (p.ej. 800 V para SG350HX).
+        Define la relación P.U_inv ↔ V_inv: ``V_inv_kV = V_ac_nom_V·P.U/1000``.
+    PU_min, PU_max : float
+        Rango admisible de tensión en bornes [pu] (clamp del derrateo S_max).
+    usar_s_max_pu : bool
+        Si ``True`` (y hay tabla 2D) ``S_max`` se deriva de ``s_max_pu_tamb``;
+        si ``False`` se usa ``S_max = P_max(T)·min(P.U, 1.0)`` (equivale a la
+        columna «S_max = P_max» de la Hoja1, sin boost por sobretensión).
     """
 
     modelo: str
@@ -53,6 +69,11 @@ class Inversor:
     Q_max_kVAr: float | None = None
     derateo_temp: list | None = None
     derateo_voltaje: list | None = None
+    s_max_pu_tamb: dict | None = None
+    V_ac_nom_V: float | None = None
+    PU_min: float = 0.75
+    PU_max: float = 1.15
+    usar_s_max_pu: bool = True
 
 
 @dataclass

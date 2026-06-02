@@ -139,6 +139,25 @@ FP comandado. Es la estrategia típica de inversores FV con derateo por
 temperatura (Sungrow, Power Electronics, Huawei). Activar/desactivar el
 clamp se hace ajustando `S_max_kVA` (un valor muy alto desactiva el clamp).
 
+**Límite de reactivos (Q_max) y barrido completo de FP:**
+
+Además del clamp por `S_max`, el inversor respeta un límite de reactivos
+`Q_max_kVAr` (p.ej. 211.2 kVAr para el SG350HX). En el **barrido completo de
+FP** (de 0.0 capacitivo a 0.0 inductivo, checkbox en la sección de curva PQ),
+el reactivo satura en `±Q_max` y la aparente en `S_max`, trazando la curva de
+capacidad completa (forma en «D»).
+
+**Derateo de S_max por tensión en bornes (P.U) — tabla 2D:**
+
+`S_max` depende de la tensión en bornes del inversor (`P.U_inv`) **y** de la
+temperatura ambiente, vía la tabla bidimensional `s_max_pu_tamb`
+(`{T_amb: {P.U: S_kVA}}`, fuente: Excel *Datos Inv_2*). La interpolación es
+bilineal: proporcional por debajo de `PU_min`, plateau por encima de `PU_max`.
+No es separable —p.ej. a 40 °C/1.05 pu la tabla da 336 kVA, no los 327.6 del
+modelo `derateo_voltaje` separable (legacy, fallback si no hay tabla 2D)—.
+Durante la iteración de consigna V_POI, `S_max` sigue a `V_inv` automáticamente
+(`V_inv_kV = V_ac_nom·P.U/1000`).
+
 **Iteración V_POI (Newton-Raphson):**
 
 Cuando el operador del sistema fija la tensión en el POI, la herramienta
@@ -148,16 +167,21 @@ exactamente en la consigna. Algoritmo: secante con bracket ±15 % sobre
 para consignas en el rango habitual. Se activa con el toggle en el sidebar
 de la UI o llamando a `resolver_flujo_iterativo()`.
 
-**Catálogo de inversores:**
+**Catálogo de inversores y auto-carga (Hoja1 «Datos Inv_2»):**
 
-Archivos JSON en `data/inversores/` con parámetros, tablas de derrateo por
-temperatura y tensión, FP mínimo y Q_max de los modelos preconfigurados:
+Archivos JSON en `data/inversores/` con curva de potencia vs temperatura,
+tabla 2D `s_max_pu_tamb`, tensión AC nominal, rango P.U, FP mínimo y Q_max:
 
-- Sungrow SG350HX / SG320HX
-- Huawei SUN2000-215KTL / 330KTL
+- Sungrow SG350HX / SG320HX / SG1100UD
+- Huawei SUN2000-215KTL / 330KTL / 506KTL
+- TBEA TS330KTL
+- Power Electronics FS4200K
 - ABB PVS980 (centralizado ~4.2 MVA)
 
-Desde la UI: sidebar → "Catálogo de inversores" → elige y aplica.
+Desde la UI: sidebar → **Selección de inversor** → define 4 inputs
+(Modelo, T_amb, P.U_inv, ¿S_max@P.U? Sí/No) y la herramienta auto-carga los
+4 outputs (P_max, S_max, Q_max, V_inv) replicando la Hoja1 del Excel. En
+código: `parametros_operacion(...)` y `construir_inversor_operacion(...)`.
 
 **Curva regulatoria CREG / CNO:**
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace as _replace
 from typing import Dict
 
 import pandas as pd
@@ -37,7 +38,24 @@ def formulario_inversor(default: Inversor) -> Inversor:
     with c3:
         fp_cap = st.number_input("FP min cap", value=float(default.FP_min_cap), step=0.01, min_value=0.0, max_value=1.0)
         fp_ind = st.number_input("FP min ind", value=float(default.FP_min_ind), step=0.01, min_value=0.0, max_value=1.0)
-    return Inversor(modelo, P_nom, S_max, V_inv, fp_cap, fp_ind)
+        Q_max = st.number_input(
+            "Q_max (kVAr)",
+            value=float(default.Q_max_kVAr) if default.Q_max_kVAr is not None else 0.0,
+            step=10.0,
+            help="Límite de reactivos del inversor. 0 ⇒ sin límite.",
+        )
+    # Preserva los campos no editables aquí (tablas de derrateo, V_ac_nom,
+    # rango P.U, flag S_max@P.U) que vienen de la auto-carga del catálogo.
+    return _replace(
+        default,
+        modelo=modelo,
+        P_nom_kW=P_nom,
+        S_max_kVA=S_max,
+        V_inv_kV=V_inv,
+        FP_min_cap=fp_cap,
+        FP_min_ind=fp_ind,
+        Q_max_kVAr=(Q_max if Q_max > 0 else None),
+    )
 
 
 def formulario_trafo_mt_bt(default: TrafoMTBT) -> TrafoMTBT:

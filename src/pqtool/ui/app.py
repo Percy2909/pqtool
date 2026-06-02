@@ -23,8 +23,12 @@ from pqtool.core.compliance import (
 )
 from pqtool.core.models import Planta
 from pqtool.core.power_flow import resolver_flujo, resolver_flujo_iterativo
-from pqtool.core.pq_curve import generar_curva_pq
-from pqtool.io.catalogo import cargar_catalogo, cargar_inversor
+from pqtool.core.pq_curve import generar_barrido_fp, generar_curva_pq
+from pqtool.io.catalogo import (
+    cargar_catalogo,
+    construir_inversor_operacion,
+    parametros_operacion,
+)
 from pqtool.io.export_csv import exportar_csv
 from pqtool.io.export_excel import exportar_excel
 from pqtool.io.presets import cargar_planta, listar_presets
@@ -89,30 +93,80 @@ def main() -> None:
                 st.success(f"Preset {preset_seleccionado} recargado.")
 
         st.divider()
-        st.header("Catálogo de inversores")
+        st.header("Selección de inversor")
+        st.caption(
+            "Auto-carga de P_max, S_max, Q_max y V_inv a partir de 4 inputs "
+            "(réplica de la Hoja1 «Datos Inv_2»)."
+        )
         catalogo = cargar_catalogo()
         if catalogo:
             etiquetas = {
                 k: f"{v.get('fabricante', '')} {v.get('modelo', k)}"
                 for k, v in catalogo.items()
             }
+            # --- Input 1: modelo (lista desplegable) ---
             id_sel = st.selectbox(
-                "Sustituir inversor por...",
+                "Modelo del inversor",
                 list(catalogo.keys()),
                 format_func=lambda k: etiquetas[k],
                 key="catalogo_selector",
             )
             datos = catalogo[id_sel]
-            st.caption(
-                f"P_nom={datos.get('P_nom_kW')} kW · "
-                f"S_max={datos.get('S_max_kVA')} kVA @ ref · "
-                f"Q_max={datos.get('Q_max_kVAr') or 'n/a'} kVAr"
+            # --- Inputs 2-4: T_amb, P.U_inv, S_max@P.U ---
+            cA, cB = st.columns(2)
+            T_amb_sel = cA.number_input(
+                "T_amb (°C)", value=float(_get_planta().T_amb_C), step=1.0,
+                key="sel_t_amb",
             )
-            if st.button("Aplicar este inversor a la planta"):
+            PU_inv_sel = cB.number_input(
+                "P.U en inversor (bornes)",
+                value=1.0, step=0.01, format="%.3f",
+                min_value=float(datos.get("PU_min", 0.75)),
+                max_value=float(datos.get("PU_max", 1.15)),
+                key="sel_pu_inv",
+            )
+            tiene_2d = bool(datos.get("s_max_pu_tamb"))
+            usar_pu = st.selectbox(
+                "¿S_max @P.U disponible?",
+                options=[True, False],
+                format_func=lambda v: "Sí" if v else "No",
+                index=0 if tiene_2d else 1,
+                key="sel_usar_pu",
+                help=(
+                    "Sí: S_max se deriva de la tabla 2D S_max(P.U, T_amb) con "
+                    "boost por sobretensión. No: S_max = P_max·min(P.U, 1.0)."
+                ),
+            )
+            if usar_pu and not tiene_2d:
+                st.warning(
+                    "Este modelo no trae tabla S_max@P.U; se usará "
+                    "S_max = P_max·min(P.U, 1.0)."
+                )
+
+            # --- Outputs derivados (los 4 parámetros) ---
+            params = parametros_operacion(datos, T_amb_sel, PU_inv_sel, usar_pu)
+            o1, o2 = st.columns(2)
+            o1.metric("P_max (kW)", f"{params['P_max_kW']:.1f}")
+            o2.metric("S_max (kVA)", f"{params['S_max_kVA']:.1f}")
+            o3, o4 = st.columns(2)
+            o3.metric(
+                "Q_max (kVAr)",
+                "n/a" if params["Q_max_kVAr"] is None else f"{params['Q_max_kVAr']:.1f}",
+            )
+            o4.metric("V_inv (kV)", f"{params['V_inv_kV']:.3f}")
+
+            if st.button("Aplicar inversor + escenario"):
                 planta_actual = _get_planta()
-                inv_nuevo = cargar_inversor(id_sel)
-                _set_planta(_replace(planta_actual, inversor=inv_nuevo))
-                st.success(f"Inversor cambiado a {etiquetas[id_sel]}.")
+                inv_nuevo = construir_inversor_operacion(
+                    datos, T_amb_sel, PU_inv_sel, usar_pu
+                )
+                _set_planta(
+                    _replace(planta_actual, inversor=inv_nuevo, T_amb_C=T_amb_sel)
+                )
+                st.success(
+                    f"{etiquetas[id_sel]} aplicado · T={T_amb_sel:.0f} °C · "
+                    f"P.U={PU_inv_sel:.3f} · S_max={params['S_max_kVA']:.1f} kVA"
+                )
 
         st.divider()
         st.header("Modo de cálculo")
@@ -197,8 +251,25 @@ def main() -> None:
 
     # ---------------------- Sección 3 — Curva PQ ----------------------------
     with st.expander("3. Curva PQ en el POI", expanded=True):
+        barrido_completo = st.checkbox(
+            "Barrido completo de FP (0.0 cap → 0.0 ind)",
+            value=False,
+            help=(
+                "Recorre el FP hasta 0 en ambos sentidos. Los reactivos quedan "
+                "acotados por Q_max y la potencia aparente por S_max del "
+                "inversor — traza la curva de capacidad completa (forma en D)."
+            ),
+            key="barrido_completo",
+        )
+        barrido_fp = (
+            generar_barrido_fp(21, fp_min_cap=0.0, fp_min_ind=0.0)
+            if barrido_completo
+            else None
+        )
         with st.spinner("Calculando barrido FP × %P_DC..."):
-            df = generar_curva_pq(planta, porcentajes_P_DC=(25, 50, 75, 100))
+            df = generar_curva_pq(
+                planta, porcentajes_P_DC=(25, 50, 75, 100), barrido_fp=barrido_fp
+            )
 
         # Selector de curva regulatoria (preset o upload)
         c_curva1, c_curva2 = st.columns(2)

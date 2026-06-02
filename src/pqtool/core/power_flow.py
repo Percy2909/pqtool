@@ -22,7 +22,7 @@ import math
 from dataclasses import replace
 from typing import Dict, List, Tuple
 
-from pqtool.core.derateo import p_max_por_temperatura, factor_tension
+from pqtool.core.derateo import p_max_por_temperatura, factor_tension, s_max_2d
 from pqtool.core.losses import (
     caida_tension_cable,
     caida_tension_trafo,
@@ -35,24 +35,53 @@ from pqtool.core.losses import (
 from pqtool.core.models import Inversor, NodoEstado, Planta, RamaEstado
 
 
-def limites_efectivos_inversor(
-    inversor: Inversor, T_amb_C: float, V_pu: float
-) -> Tuple[float, float, float]:
-    """Calcula (P_max, S_max, Q_max) efectivos para un escenario (T, V).
+def pu_inv_efectivo(inversor: Inversor) -> float:
+    """Tensión en bornes [pu] del inversor a partir de ``V_inv_kV``.
 
-    - Si el inversor tiene ``derateo_temp``, ``P_max`` se interpola linealmente
-      de la tabla. Si no, se usa ``P_nom_kW`` como límite DC.
-    - Si tiene ``derateo_voltaje``, ``S_max = P_max · f_voltaje(V_pu)``. Si no,
-      se usa el ``S_max_kVA`` estático.
-    - ``Q_max`` viene del inversor (``Q_max_kVAr``) o se devuelve ``inf``.
+    Si el inversor declara ``V_ac_nom_V`` (tensión AC nominal), el P.U se
+    deriva de ``V_inv_kV / V_ac_nom`` — así el derrateo de ``S_max`` sigue
+    automáticamente a ``V_inv`` durante la iteración de consigna V_POI.
+    Si no, se asume 1.0 pu (compatibilidad con presets sin tensión nominal).
     """
+    if inversor.V_ac_nom_V:
+        return inversor.V_inv_kV * 1000.0 / inversor.V_ac_nom_V
+    return 1.0
+
+
+def limites_efectivos_inversor(
+    inversor: Inversor, T_amb_C: float, V_pu: float | None = None
+) -> Tuple[float, float, float]:
+    """Calcula (P_max, S_max, Q_max) efectivos para un escenario (T, P.U bornes).
+
+    - ``P_max``: interpolado de ``derateo_temp`` o, si no hay, ``P_nom_kW``.
+    - ``S_max`` (prioridad descendente):
+        1. Tabla 2D ``s_max_pu_tamb`` si existe y ``usar_s_max_pu`` ⇒
+           ``s_max_2d(T, P.U)`` (fuente preferente, Excel «Datos Inv_2»).
+        2. ``derateo_voltaje`` separable (legacy) ⇒ ``P_max·f_voltaje(P.U)``.
+        3. Sin tabla 2D y ``usar_s_max_pu = False`` ⇒ ``P_max·min(P.U, 1.0)``
+           (columna «S_max = P_max» de la Hoja1, sin boost por sobretensión).
+        4. ``S_max_kVA`` estático.
+    - ``Q_max``: ``Q_max_kVAr`` del inversor, o ``inf`` si no se declara.
+
+    El ``V_pu`` (tensión en bornes) por defecto se deriva del propio inversor
+    (``pu_inv_efectivo``); pásalo explícito solo para forzar un escenario.
+    """
+    PU = pu_inv_efectivo(inversor) if V_pu is None else V_pu
+
     if inversor.derateo_temp is not None:
         P_max = p_max_por_temperatura(T_amb_C, inversor.derateo_temp)
     else:
         P_max = inversor.P_nom_kW
 
-    if inversor.derateo_voltaje is not None:
-        S_max = P_max * factor_tension(V_pu, inversor.derateo_voltaje)
+    if inversor.usar_s_max_pu and inversor.s_max_pu_tamb:
+        S_max = s_max_2d(
+            T_amb_C, PU, inversor.s_max_pu_tamb,
+            PU_min=inversor.PU_min, PU_max=inversor.PU_max,
+        )
+    elif inversor.derateo_voltaje is not None:
+        S_max = P_max * factor_tension(PU, inversor.derateo_voltaje)
+    elif not inversor.usar_s_max_pu and inversor.derateo_temp is not None:
+        S_max = P_max * min(PU, 1.0)
     else:
         S_max = inversor.S_max_kVA
 
@@ -185,8 +214,11 @@ def resolver_flujo(
         V_poi_pu = planta.V_poi_pu
 
     # ----------------------------- INVERSOR --------------------------------
+    # S_max se derratea por la tensión en BORNES del inversor (P.U_inv), que se
+    # deriva de V_inv_kV/V_ac_nom — no por la tensión en el POI. Así la
+    # iteración de consigna V_POI (que ajusta V_inv) actualiza S_max acorde.
     P_max_kW, S_max_kVA, Q_max_kVAr = limites_efectivos_inversor(
-        planta.inversor, planta.T_amb_C, planta.V_poi_pu
+        planta.inversor, planta.T_amb_C
     )
     nodo_inv = punto_operacion_inversor(
         planta.inversor.P_nom_kW,

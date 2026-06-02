@@ -165,5 +165,74 @@ def s_max_efectivo(
     return P_T * f_V
 
 
+# --------------------------------------------------------------------------- #
+# Tabla 2D S_max(P.U, T_amb) — fuente preferente (Excel "Datos Inv_2")
+# --------------------------------------------------------------------------- #
+
+
+def _interp_pu_en_curva(
+    PU: float, curva: list[tuple[float, float]]
+) -> float:
+    """Interpola S_max en una curva ``[(P.U, S_kVA), ...]`` ordenada por P.U.
+
+    - ``P.U`` por debajo de la menor clave ⇒ **proporcional** a la tensión
+      (``S(min)·P.U/min``), igual que el Excel extiende 0.8→0.75 (252 = 268.8·
+      0.75/0.8).
+    - ``P.U`` por encima de la mayor clave ⇒ **plateau** (constante, igual al
+      último valor; sobretensión limitada por firmware).
+    - En el rango: interpolación lineal.
+    """
+    xs = [p[0] for p in curva]
+    ys = [p[1] for p in curva]
+    if PU <= xs[0]:
+        return ys[0] * (PU / xs[0]) if xs[0] > 0 else ys[0]
+    if PU >= xs[-1]:
+        return ys[-1]
+    i = bisect_left(xs, PU)
+    x0, x1 = xs[i - 1], xs[i]
+    y0, y1 = ys[i - 1], ys[i]
+    return y0 + (y1 - y0) * (PU - x0) / (x1 - x0) if x1 != x0 else y0
+
+
+def s_max_2d(
+    T_amb_C: float,
+    PU_inv: float,
+    tabla: dict,
+    PU_min: float = 0.75,
+    PU_max: float = 1.15,
+) -> float:
+    """Interpolación bilineal de ``S_max`` [kVA] sobre la tabla 2D del inversor.
+
+    ``tabla`` tiene la forma ``{T_amb: {P.U: S_kVA}}`` (claves numéricas o
+    string, se normalizan a float). El P.U se clampa al rango
+    ``[PU_min, PU_max]``; la temperatura se clampa al rango de la tabla.
+
+    Reproduce exactamente la Hoja1 del Excel «Datos Inv_2»: p.ej. para SG350HX
+    a 35 °C / 1.05 pu devuelve 344 kVA (interp. entre 30 °C→352 y 40 °C→336).
+    """
+    # Normalizar claves de temperatura a float, preservando la clave original
+    por_temp = {float(t): sub for t, sub in tabla.items()}
+    temps = sorted(por_temp)
+    PU_clamp = max(min(PU_inv, PU_max), PU_min)
+
+    def curva_de(t_key: float) -> list[tuple[float, float]]:
+        return sorted((float(pu), float(s)) for pu, s in por_temp[t_key].items())
+
+    # localizar bracket de temperatura (clamp fuera de rango)
+    if T_amb_C <= temps[0]:
+        t_lo = t_hi = temps[0]
+    elif T_amb_C >= temps[-1]:
+        t_lo = t_hi = temps[-1]
+    else:
+        i = bisect_left(temps, T_amb_C)
+        t_lo, t_hi = temps[i - 1], temps[i]
+
+    s_lo = _interp_pu_en_curva(PU_clamp, curva_de(t_lo))
+    if t_hi == t_lo:
+        return s_lo
+    s_hi = _interp_pu_en_curva(PU_clamp, curva_de(t_hi))
+    return s_lo + (s_hi - s_lo) * (T_amb_C - t_lo) / (t_hi - t_lo)
+
+
 # Constantes del modelo Sungrow SG350HX
 Q_MAX_KVAR_SG350HX = 211.2
