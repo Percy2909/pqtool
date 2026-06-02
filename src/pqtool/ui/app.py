@@ -8,8 +8,16 @@ Ejecutar con:
 from __future__ import annotations
 
 import io
+import sys
 import tempfile
 from pathlib import Path
+
+# --- Streamlit Cloud: garantiza importar el paquete desde el código fuente
+# montado (src/) y no desde una copia instalada potencialmente cacheada/obsoleta.
+# app.py está en src/pqtool/ui/ ⇒ parents[2] == src/.
+_SRC_DIR = Path(__file__).resolve().parents[2]
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
 import pandas as pd
 import streamlit as st
